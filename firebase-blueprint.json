@@ -1,0 +1,60 @@
+{
+  "entities": {
+    "Brand": {
+      "title": "Brand Profile",
+      "description": "A brand profile for managing social media assets.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "The name of the brand." },
+        "logoUrl": { "type": "string", "description": "The URL of the brand logo." },
+        "description": { "type": "string", "description": "A brief description of the brand." },
+        "primaryColor": { "type": "string", "description": "The primary brand color in hex." },
+        "secondaryColor": { "type": "string", "description": "The secondary brand color in hex." },
+        "targetAudience": { "type": "string", "description": "The target audience for the brand." },
+        "toneOfVoice": { "type": "string", "description": "The tone of voice for the brand." },
+        "authorId": { "type": "string", "description": "The ID of the user who created the brand." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "The time the brand was created." }
+      },
+      "required": ["name", "authorId"]
+    },
+    "Post": {
+      "title": "Social Media Post",
+      "description": "A generated social media post.",
+      "type": "object",
+      "properties": {
+        "brandId": { "type": "string", "description": "The ID of the brand this post belongs to." },
+        "content": { "type": "string", "description": "The text content of the post." },
+        "imageUrl": { "type": "string", "description": "The URL of the generated image." },
+        "videoUrl": { "type": "string", "description": "The URL of the generated video." },
+        "platform": { "type": "string", "enum": ["instagram", "linkedin", "facebook", "twitter"], "description": "The social media platform." },
+        "status": { "type": "string", "enum": ["draft", "scheduled", "posted"], "description": "The status of the post." },
+        "authorId": { "type": "string", "description": "The ID of the user who created the post." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "The time the post was created." }
+      },
+      "required": ["brandId", "content", "authorId"]
+    },
+    "Ad": {
+      "title": "Advertisement",
+      "description": "A generated advertisement.",
+      "type": "object",
+      "properties": {
+        "brandId": { "type": "string", "description": "The ID of the brand this ad belongs to." },
+        "headline": { "type": "string", "description": "The headline of the ad." },
+        "body": { "type": "string", "description": "The body text of the ad." },
+        "callToAction": { "type": "string", "description": "The call to action text." },
+        "imageUrl": { "type": "string", "description": "The URL of the generated image." },
+        "videoUrl": { "type": "string", "description": "The URL of the generated video." },
+        "targetPlatform": { "type": "string", "enum": ["facebook", "google", "instagram"], "description": "The target platform for the ad." },
+        "status": { "type": "string", "enum": ["draft", "active", "paused"], "description": "The status of the ad." },
+        "authorId": { "type": "string", "description": "The ID of the user who created the ad." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "The time the ad was created." }
+      },
+      "required": ["brandId", "headline", "body", "authorId"]
+    }
+  },
+  "firestore": {
+    "/brands/{brandId}": { "schema": "Brand", "description": "Collection of brand profiles." },
+    "/posts/{postId}": { "schema": "Post", "description": "Collection of social media posts." },
+    "/ads/{adId}": { "schema": "Ad", "description": "Collection of advertisements." }
+  }
+}

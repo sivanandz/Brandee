@@ -1,0 +1,123 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: brands
+    // Document ID: brandId
+    // Fields:
+    //   - name: string (required)
+    //   - logoUrl: string (optional)
+    //   - description: string (optional)
+    //   - primaryColor: string (optional)
+    //   - secondaryColor: string (optional)
+    //   - targetAudience: string (optional)
+    //   - toneOfVoice: string (optional)
+    //   - authorId: string (required, immutable)
+    //   - createdAt: timestamp (optional)
+    //
+    // Collection: posts
+    // Document ID: postId
+    // Fields:
+    //   - brandId: string (required)
+    //   - content: string (required)
+    //   - imageUrl: string (optional)
+    //   - videoUrl: string (optional)
+    //   - platform: string (required, enum)
+    //   - status: string (required, enum)
+    //   - authorId: string (required, immutable)
+    //   - createdAt: timestamp (optional)
+    //
+    // Collection: ads
+    // Document ID: adId
+    // Fields:
+    //   - brandId: string (required)
+    //   - headline: string (required)
+    //   - body: string (required)
+    //   - callToAction: string (optional)
+    //   - imageUrl: string (optional)
+    //   - videoUrl: string (optional)
+    //   - targetPlatform: string (required, enum)
+    //   - status: string (required, enum)
+    //   - authorId: string (required, immutable)
+    //   - createdAt: timestamp (optional)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(authorId) {
+      return isAuthenticated() && request.auth.uid == authorId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.authorId;
+    }
+
+    function uidUnchanged() {
+      return !('authorId' in request.resource.data) || request.resource.data.authorId == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('authorId' in request.resource.data) || request.resource.data.authorId == resource.data.authorId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isValidBrand(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             (!('description' in data) || (data.description is string && data.description.size() < 1000)) &&
+             (!('primaryColor' in data) || (data.primaryColor is string && data.primaryColor.size() < 10)) &&
+             (!('authorId' in data) || data.authorId is string);
+    }
+
+    function isValidPost(data) {
+      return data.brandId is string && data.content is string && data.content.size() > 0 &&
+             data.platform in ['instagram', 'linkedin', 'facebook', 'twitter'] &&
+             data.status in ['draft', 'scheduled', 'posted'] &&
+             (!('authorId' in data) || data.authorId is string);
+    }
+
+    function isValidAd(data) {
+      return data.brandId is string && data.headline is string && data.headline.size() > 0 &&
+             data.body is string && data.body.size() > 0 &&
+             data.targetPlatform in ['facebook', 'google', 'instagram'] &&
+             data.status in ['draft', 'active', 'paused'] &&
+             (!('authorId' in data) || data.authorId is string);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /brands/{brandId} {
+      allow read: if isAuthenticated() && isDocOwner();
+      allow create: if isAuthenticated() && isValidBrand(request.resource.data) && request.resource.data.authorId == request.auth.uid;
+      allow update: if isAuthenticated() && isDocOwner() && isValidBrand(request.resource.data) && uidNotModified();
+      allow delete: if isAuthenticated() && isDocOwner();
+    }
+
+    match /posts/{postId} {
+      allow read: if isAuthenticated() && isDocOwner();
+      allow create: if isAuthenticated() && isValidPost(request.resource.data) && request.resource.data.authorId == request.auth.uid;
+      allow update: if isAuthenticated() && isDocOwner() && isValidPost(request.resource.data) && uidNotModified();
+      allow delete: if isAuthenticated() && isDocOwner();
+    }
+
+    match /ads/{adId} {
+      allow read: if isAuthenticated() && isDocOwner();
+      allow create: if isAuthenticated() && isValidAd(request.resource.data) && request.resource.data.authorId == request.auth.uid;
+      allow update: if isAuthenticated() && isDocOwner() && isValidAd(request.resource.data) && uidNotModified();
+      allow delete: if isAuthenticated() && isDocOwner();
+    }
+  }
+}
